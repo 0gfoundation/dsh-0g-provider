@@ -1,146 +1,109 @@
 // @ts-check
 // DeepSeek Harness (dsh) plugin for 0G Private Computer (https://pc.0g.ai): registers a "0g"
 // model route with every chat model 0G's router serves, read from its public catalog and sent
-// as OpenAI chat completions. The key is read from ZG_API_KEY when a request is made.
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { toModels } from './models.js'
+// as OpenAI chat completions. It carries the pi-ai provider form, so Settings → Models shows a
+// 0G card where the key can be entered; the key is resolved from ZG_API_KEY per request.
+import z from '@deepseek-ai/schemastery'
+import { Config as ProviderConfig } from '@deepseek-ai/dsh-llm-pi-ai/provider'
+import { cachedModels, cachePathOf, fetchModels } from './catalog.js'
+import { API, baseURLOf, buildProfile, userFields } from './profile.js'
 
 /** @typedef {import('./models.js').ModelEntry} ModelEntry */
 
 export const name = '0g-provider'
 export const inject = ['piAiProviders']
 
-const DEFAULT_BASE_URL = 'https://router-api.0g.ai/v1'
-// The catalog is public; a slow or unreachable router must not hold up dsh's startup for long.
-const CATALOG_TIMEOUT_MS = 10_000
-// After a failed fetch at startup, how often to try again until the catalog answers.
+// The pi-ai provider form, with the protocol narrowed to the one every 0G chat model speaks.
+// Settings → Models draws a card for a row whose form has the same fields as this one.
+export const Config = z.object({ ...ProviderConfig.dict, api: z.union([API]).volatile() })
+
+/** Each field's form default, which a saved config carries without the user having set it. */
+const DEFAULTS = Object.fromEntries(Object.entries(ProviderConfig.dict)
+  .map(([field, schema]) => [field, schema?.meta?.default])
+  .filter(([, value]) => value !== undefined))
+
+// After a failed catalog fetch, how often to try again until the router answers.
 const RETRY_MS = 5 * 60_000
 
 /**
- * The router endpoint: ZG_BASE_URL (e.g. a staging router) or the production one.
- * @param {NodeJS.ProcessEnv} [env]
- */
-export function baseURLOf(env = process.env) {
-  return (env.ZG_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '')
-}
-
-/**
- * Where the last fetched catalog is kept: $DSH_HOME/cache/0g-models.json (DSH_HOME defaults to ~/.dsh).
- * @param {NodeJS.ProcessEnv} [env]
- */
-export function cachePathOf(env = process.env) {
-  return join(env.DSH_HOME || join(homedir(), '.dsh'), 'cache', '0g-models.json')
-}
-
-/**
- * Fetch the catalog and keep it as the fallback for the next start.
- * @param {string} baseURL
- * @param {string} cachePath
- * @param {typeof fetch} [fetchImpl]
- * @returns {Promise<ModelEntry[]>}
- */
-export async function fetchModels(baseURL, cachePath, fetchImpl = fetch) {
-  const res = await fetchImpl(`${baseURL}/models`, {
-    headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(CATALOG_TIMEOUT_MS),
-  })
-  if (!res.ok) throw new Error(`GET ${baseURL}/models: HTTP ${res.status}`)
-  const body = /** @type {{ data?: unknown }} */ (await res.json())
-  if (!Array.isArray(body?.data)) throw new Error(`GET ${baseURL}/models: no model list`)
-  const models = toModels(body.data)
-  if (models.length === 0) throw new Error(`GET ${baseURL}/models: no chat models`)
-  try {
-    mkdirSync(dirname(cachePath), { recursive: true })
-    const tmp = `${cachePath}.${process.pid}.tmp`
-    writeFileSync(tmp, JSON.stringify({ baseURL, models }))
-    renameSync(tmp, cachePath)
-  } catch {
-    // a cache that cannot be written only costs the offline fallback
-  }
-  return models
-}
-
-/**
- * The last catalog fetched from this same router, or none.
- * @param {string} baseURL
- * @param {string} cachePath
- * @returns {ModelEntry[]}
- */
-export function cachedModels(baseURL, cachePath) {
-  try {
-    const cache = JSON.parse(readFileSync(cachePath, 'utf8'))
-    return cache?.baseURL === baseURL && Array.isArray(cache.models) ? cache.models : []
-  } catch {
-    return []
-  }
-}
-
-/**
- * The route's profile for a model list.
- * @param {string} baseURL
- * @param {ModelEntry[]} models
- */
-export function profileOf(baseURL, models) {
-  return {
-    displayName: '0G Private Computer',
-    apiKeyEnv: 'ZG_API_KEY',
-    api: 'openai-completions',
-    baseURL,
-    // Sent for attribution, but today they don't affect the router's statistics:
-    // it recognises dsh by dsh's own User-Agent.
-    headers: { 'X-Title': 'DeepSeek Harness', 'HTTP-Referer': 'https://github.com/deepseek-ai/deepseek-harness' },
-    // For a model whose catalog entry leaves its sizes out.
-    defaultContextWindow: 128_000,
-    defaultMaxTokens: 16_384,
-    models,
-  }
-}
-
-/**
  * @param {any} ctx - the cordis context, with the `piAiProviders` service injected.
+ * @param {Record<string, unknown>} config - the row's config: what the 0G card saved.
  */
-export async function apply(ctx) {
-  const baseURL = baseURLOf()
+export async function apply(ctx, config) {
   const cachePath = cachePathOf()
   // stderr, not ctx.logger: headless and the TUI do not print plugin logs, and a missing
   // model list must be visible.
   const notice = (/** @type {string} */ message) => console.error(`[0g] ${message}`)
-  /** @type {{ replace(profile: object): void } | undefined} */
+  const route = typeof config?.provider === 'string' && config.provider ? config.provider : '0g'
+
+  let baseURL = baseURLOf(userFields(config, DEFAULTS))
+  /** @type {ModelEntry[]} */
+  let catalog = []
+  /** @type {{ (): void, replace(profile: object): void } | undefined} */
   let registration
-  /** @param {ModelEntry[]} models */
-  const publish = (models) => {
-    if (registration) registration.replace(profileOf(baseURL, models))
-    else registration = ctx.piAiProviders.register('0g', profileOf(baseURL, models))
+  /** @type {ReturnType<typeof setInterval> | undefined} */
+  let retry
+
+  const publish = () => {
+    const profile = buildProfile({ baseURL, models: catalog, user: userFields(config, DEFAULTS) })
+    if (registration) registration.replace(profile)
+    else if (profile.models.length > 0) registration = ctx.piAiProviders.register(route, profile)
   }
 
-  try {
-    publish(await fetchModels(baseURL, cachePath))
-    return
-  } catch (error) {
-    const cached = cachedModels(baseURL, cachePath)
-    notice(`could not load the model list (${/** @type {Error} */ (error).message}); ` +
-      (cached.length ? `using the last one fetched (${cached.length} models)` : 'no 0G models until it answers'))
-    if (cached.length) publish(cached)
-  }
-
-  // Keep trying in the background; the first list that arrives replaces the cached one.
-  const timer = setInterval(async () => {
-    let models
+  /** Load the catalog for the current endpoint; on failure fall back to its cache and keep retrying. */
+  const load = async () => {
+    const target = baseURL
     try {
-      models = await fetchModels(baseURL, cachePath)
-    } catch {
-      return // try again at the next tick
-    }
-    clearInterval(timer)
-    try {
-      publish(models)
-      notice(`model list loaded (${models.length} models)`)
+      catalog = await fetchModels(target, cachePath)
+      return true
     } catch (error) {
-      notice(`could not apply the model list: ${/** @type {Error} */ (error).message}`)
+      catalog = cachedModels(target, cachePath)
+      notice(`could not load the model list from ${target} (${/** @type {Error} */ (error).message}); ` +
+        (catalog.length ? `using the last one fetched (${catalog.length} models)` : 'no 0G models until it answers'))
+      return false
     }
-  }, RETRY_MS)
-  timer.unref?.()
-  ctx.effect?.(() => () => clearInterval(timer))
+  }
+
+  const stopRetry = () => { if (retry) clearInterval(retry); retry = undefined }
+  const startRetry = () => {
+    stopRetry()
+    retry = setInterval(async () => {
+      const target = baseURL
+      let models
+      try {
+        models = await fetchModels(target, cachePath)
+      } catch {
+        return // try again at the next tick
+      }
+      if (target !== baseURL) return
+      stopRetry()
+      catalog = models
+      try {
+        publish()
+        notice(`model list loaded (${models.length} models)`)
+      } catch (error) {
+        notice(`could not apply the model list: ${/** @type {Error} */ (error).message}`)
+      }
+    }, RETRY_MS)
+    retry.unref?.()
+  }
+  ctx.effect?.(() => stopRetry)
+
+  if (!(await load())) startRetry()
+  publish()
+
+  // The card saved new values: apply them, and read the catalog again if the address changed.
+  ctx.on('loader/volatile-update', () => {
+    const next = baseURLOf(userFields(config, DEFAULTS))
+    if (next === baseURL) {
+      publish()
+      return
+    }
+    baseURL = next
+    stopRetry()
+    load().then((ok) => {
+      if (!ok) startRetry()
+      if (baseURL === next) publish()
+    }, () => {})
+  })
 }

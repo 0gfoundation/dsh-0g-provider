@@ -8,7 +8,7 @@
 - 请求以 OpenAI chat completions 格式发往 `https://router-api.0g.ai/v1`。
 - key 在发请求时才从环境变量 `ZG_API_KEY` 读取，不写进任何配置文件。
 
-需要 dsh `0.3.0-rc.3` 或更高版本、Node.js 22 或更高版本。
+需要 dsh `0.3.0-rc.3` 或更高版本、Node.js 22 或更高版本。插件用到 dsh 自带的 `@deepseek-ai/dsh-llm-pi-ai` 和 `@deepseek-ai/schemastery`（peer 依赖，由 dsh 提供）。
 
 ## 安装
 
@@ -26,7 +26,16 @@ dsh plugin --profile web add @0gfoundation/dsh-0g-provider
 export ZG_API_KEY=...
 ```
 
-也可以不设环境变量，在 dsh Web UI 的「设置 → 模型」里，找到「0G Private Computer」卡片填入 key，dsh 会把它存进自己的凭据存储。
+也可以不设环境变量，在 dsh Web UI 的「设置 → 模型」里，找到「0G Private Computer」卡片填入 key。dsh 会以 `ZG_API_KEY` 这个名字把它存进自己的凭据存储，不写进任何配置文件。
+
+## 0G 卡片
+
+插件会在「设置 → 模型」里加一张「0G Private Computer」卡片。红点表示没找到 key，绿点表示已设置。
+
+- **API key：** 见上文。
+- **Models：** 默认是空的，这是正常的。模型列表来自 0G 的目录，不来自卡片。只有想改某个模型时才在这里加：id 和目录里某个模型相同的条目，只改你填的字段（比如上下文长度），其余模型保持目录里的样子；id 是新的条目，会新增这个模型。
+- **Advanced settings → API protocol：** 只有 OpenAI Chat Completions，这是所有 0G 对话模型都支持的协议。
+- **Advanced settings → Base URL：** 会覆盖 `ZG_BASE_URL`（见下文）。
 
 ## 选择模型
 
@@ -44,7 +53,7 @@ export ZG_API_KEY=...
 | 变量 | 默认值 | 作用 |
 |---|---|---|
 | `ZG_API_KEY` | （无） | 你的 0G API key。没设时请求以 `MISSING_CREDENTIAL` 失败。 |
-| `ZG_BASE_URL` | `https://router-api.0g.ai/v1` | Router 地址，例如切到 staging。 |
+| `ZG_BASE_URL` | `https://router-api.0g.ai/v1` | Router 地址，例如切到 staging。0G 卡片里保存的 Base URL 优先。 |
 
 ## 网络请求
 
@@ -53,6 +62,7 @@ export ZG_API_KEY=...
 
 ## 写入的文件
 
+- 保存 0G 卡片时，改动写进该 profile 的 `cordis.patch.yml`，key 写进 dsh 的凭据存储，都由 dsh 管理。
 - `$DSH_HOME/cache/0g-models.json`（没设 `DSH_HOME` 时是 `~/.dsh/cache/0g-models.json`）：上次拉到的模型列表，以及它来自哪个 Router。写入时先写临时文件再改名。文件里只有模型 id 和尺寸，没有 key。只在目录接口拉不到时使用，并且只用同一个 `ZG_BASE_URL` 拉到的缓存。
 
 目录接口拉不到、又没有缓存时，插件往 stderr 打印一条警告，等目录接口恢复后再注册路由。
@@ -72,7 +82,7 @@ profile 要和安装时的一致。卸载包会同时移除它的配置层。如
 ## 开发
 
 ```sh
-npm test   # 模型映射和缓存的测试（node:test）
+npm test   # 模型映射、缓存和卡片合并的测试（node:test）
 ```
 
 要试本地 checkout：先 `npm pack`，再 `dsh plugin --profile <名称> add ./0gfoundation-dsh-0g-provider-<版本>.tgz`。

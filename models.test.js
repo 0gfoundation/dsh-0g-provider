@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 
-import { baseURLOf, cachedModels, cachePathOf, fetchModels, profileOf } from './index.js'
+import { cachedModels, cachePathOf, fetchModels } from './catalog.js'
 import { toModels } from './models.js'
 
 const catalog = [
@@ -55,20 +55,8 @@ test('drops duplicate ids and tolerates a non-array catalog', () => {
   assert.deepEqual(toModels({ data: [] }), [])
 })
 
-test('ZG_BASE_URL overrides the endpoint; DSH_HOME places the cache', () => {
-  assert.equal(baseURLOf({}), 'https://router-api.0g.ai/v1')
-  assert.equal(baseURLOf({ ZG_BASE_URL: 'https://staging.example/v1/' }), 'https://staging.example/v1')
+test('DSH_HOME places the cache', () => {
   assert.equal(cachePathOf({ DSH_HOME: '/h' }), join('/h', 'cache', '0g-models.json'))
-})
-
-test('profile carries the key reference, never a key', () => {
-  const p = profileOf('https://router-api.0g.ai/v1', [])
-  assert.equal(p.apiKeyEnv, 'ZG_API_KEY')
-  assert.equal(p.api, 'openai-completions')
-  assert.equal(p.headers['X-Title'], 'DeepSeek Harness')
-  // Only the variable's name: no key field, and nothing read from the environment.
-  assert.ok(!('apiKey' in p))
-  assert.ok(!Object.values(p.headers).some((v) => /authorization|bearer/i.test(v)))
 })
 
 const dir = mkdtempSync(join(tmpdir(), 'dsh-0g-test-'))
