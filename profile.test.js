@@ -28,7 +28,7 @@ test('card fields: form defaults, empty values and fixed fields are left out', (
   assert.deepEqual(userFields(undefined), {})
 })
 
-test('card models change only the fields they set, by id; new ids are added', () => {
+test('card models change only the fields they set, by id; unknown ids are ignored', () => {
   const merged = mergeModels(catalog, [
     { id: 'a', contextWindow: 50, input: [] },
     { id: 'c', name: 'C' },
@@ -37,7 +37,6 @@ test('card models change only the fields they set, by id; new ids are added', ()
   assert.deepEqual(merged, [
     { id: 'a', name: 'A', contextWindow: 50, maxTokens: 10, input: ['text'] },
     catalog[1],
-    { id: 'c', name: 'C' },
   ])
   // The catalog list itself is not changed.
   assert.equal(catalog[0].contextWindow, 100)

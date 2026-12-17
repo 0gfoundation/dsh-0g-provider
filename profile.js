@@ -57,14 +57,16 @@ export function userFields(config, defaults = {}) {
 
 /**
  * The catalog's models with the card's model entries applied: an entry whose id the catalog
- * lists changes only the fields it sets; an entry the catalog does not list is added.
+ * lists changes only the fields it sets. An entry the catalog does not list is ignored: the
+ * card's "Fetch available models" offers every model the router serves, image and speech
+ * models included, and those must not appear among the chat models.
  * @param {ModelEntry[]} catalog
  * @param {Array<Record<string, any>>} [overrides]
  */
 export function mergeModels(catalog, overrides = []) {
   const byId = new Map(catalog.map((m) => [m.id, /** @type {Record<string, any>} */ ({ ...m })]))
   for (const entry of overrides) {
-    if (!entry || typeof entry.id !== 'string' || entry.id === '') continue
+    if (!entry || typeof entry.id !== 'string' || !byId.has(entry.id)) continue
     const own = Object.fromEntries(Object.entries(entry).filter(([, v]) => !isEmpty(v)))
     byId.set(entry.id, { ...byId.get(entry.id), ...own })
   }
@@ -90,7 +92,7 @@ export function baseURLOf(user, env = process.env) {
 export function buildProfile({ baseURL, models, user = {} }) {
   const { models: overrides, headers, ...rest } = user
   return {
-    displayName: '0G Private Computer',
+    displayName: '0G Private API',
     apiKeyEnv: API_KEY_ENV,
     // For a model whose catalog entry leaves its sizes out.
     defaultContextWindow: 128_000,
