@@ -1,0 +1,5 @@
+# Adds the "0g" model route. The plugin reads 0G's public model catalog at startup and
+# registers the route with the pi-ai adapter; the key is read from ZG_API_KEY per request.
+- insert:
+    - id: dsh-0g-provider
+      name: '@0gfoundation/dsh-0g-provider'

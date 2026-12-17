@@ -1,0 +1,51 @@
+{
+  "name": "@0gfoundation/dsh-0g-provider",
+  "version": "0.1.0",
+  "description": "0G Private Computer model provider for DeepSeek Harness (dsh): every chat model 0G's router serves, read from its public catalog",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "models.js",
+    "cordis.patch.yml",
+    "README.md",
+    "README_CN.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.3",
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test models.test.js"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-bundle",
+    "0g",
+    "provider"
+  ],
+  "author": "0G Foundation",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0gfoundation/dsh-0g-provider.git"
+  },
+  "homepage": "https://github.com/0gfoundation/dsh-0g-provider#readme",
+  "bugs": {
+    "url": "https://github.com/0gfoundation/dsh-0g-provider/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
