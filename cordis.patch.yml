@@ -1,10 +1,12 @@
 # Adds the "0g" model route and its card under Settings → Models. The plugin reads 0G's
 # public model catalog at startup; the key is resolved from ZG_API_KEY per request, or
-# stored under that name when it is entered on the card.
+# stored under that name when it is entered on the card. baseURL is filled in so the card
+# shows the router in use and its "Fetch available models" button works.
 - insert:
     - id: dsh-0g-provider
       name: '@0gfoundation/dsh-0g-provider'
       config:
         provider: 0g
-        displayName: 0G Private Computer
+        displayName: 0G Private API
         apiKeyEnv: ZG_API_KEY
+        baseURL: !!js process.env.ZG_BASE_URL || 'https://router-api.0g.ai/v1'

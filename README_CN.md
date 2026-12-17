@@ -26,20 +26,21 @@ dsh plugin --profile web add @0gfoundation/dsh-0g-provider
 export ZG_API_KEY=...
 ```
 
-也可以不设环境变量，在 dsh Web UI 的「设置 → 模型」里，找到「0G Private Computer」卡片填入 key。dsh 会以 `ZG_API_KEY` 这个名字把它存进自己的凭据存储，不写进任何配置文件。
+也可以不设环境变量，在 dsh Web UI 的「设置 → 模型」里，找到「0G Private API」卡片填入 key。dsh 会以 `ZG_API_KEY` 这个名字把它存进自己的凭据存储，不写进任何配置文件。
 
 ## 0G 卡片
 
-插件会在「设置 → 模型」里加一张「0G Private Computer」卡片。红点表示没找到 key，绿点表示已设置。
+插件会在「设置 → 模型」里加一张「0G Private API」卡片。红点表示没找到 key，绿点表示已设置。
 
 - **API key：** 见上文。
-- **Models：** 默认是空的，这是正常的。模型列表来自 0G 的目录，不来自卡片。只有想改某个模型时才在这里加：id 和目录里某个模型相同的条目，只改你填的字段（比如上下文长度），其余模型保持目录里的样子；id 是新的条目，会新增这个模型。
+- **Models：** 默认是空的，这是正常的。模型列表来自 0G 的目录，在聊天输入框里选，不在卡片里选。只有想改某个模型时才在这里加（「Fetch available models」会列出 0G 的模型供勾选，不用手写 id）：id 和目录里某个模型相同的条目，只改你填的字段（比如上下文长度），其余模型保持目录里的样子。id 不是 0G 对话模型的条目会被忽略，所以在「Fetch available models」里全选（它也会列出图像、语音等模型），也不会把它们加进聊天界面。
+  这个列表有两点要注意，都来自 dsh 自己的表单：点「Update list」会把勾选的模型存成一份快照，以后 0G 改了这些模型的尺寸，快照里的旧值仍会覆盖；列表被改成「已自定义但为空」（比如加了一行空模型又删掉）时无法保存。两种情况都点 Models 旁边的「Restore defaults」恢复成目录。
 - **Advanced settings → API protocol：** 只有 OpenAI Chat Completions，这是所有 0G 对话模型都支持的协议。
-- **Advanced settings → Base URL：** 会覆盖 `ZG_BASE_URL`（见下文）。
+- **Advanced settings → Base URL：** 预填当前用的 Router 地址（`ZG_BASE_URL`，没设时是正式 Router）。在这里改会覆盖 `ZG_BASE_URL`。
 
 ## 选择模型
 
-在 dsh 的模型选择器里，从「0G Private Computer」下选一个模型。headless 应用没有选模型的参数，要在 `$DSH_HOME/cordis.patch.yml` 里设默认模型：
+在聊天输入框的模型选择器里，从「0G Private API」下选一个模型。选模型在这里，卡片里不列模型。headless 应用没有选模型的参数，要在 `$DSH_HOME/cordis.patch.yml` 里设默认模型：
 
 ```yaml
 - id: agent-default-model

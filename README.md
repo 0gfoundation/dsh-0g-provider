@@ -26,20 +26,21 @@ Then set your key (create one at [pc.0g.ai](https://pc.0g.ai)):
 export ZG_API_KEY=...
 ```
 
-Instead of the environment variable, you can enter the key on the **0G Private Computer** card under **Settings → Models** in the dsh Web UI. dsh stores it in its own credential store under the name `ZG_API_KEY`, not in any config file.
+Instead of the environment variable, you can enter the key on the **0G Private API** card under **Settings → Models** in the dsh Web UI. dsh stores it in its own credential store under the name `ZG_API_KEY`, not in any config file.
 
 ## The 0G card
 
-The plugin adds a **0G Private Computer** card under **Settings → Models**. A red dot means no key was found, a green dot means one is set.
+The plugin adds a **0G Private API** card under **Settings → Models**. A red dot means no key was found, a green dot means one is set.
 
 - **API key:** see above.
-- **Models:** empty by default, and that's expected. The model list comes from 0G's catalog, not from the card. Add an entry here only to change one model: an entry with a catalog model's id changes just the fields you fill in (for example its context window), and every other model stays as the catalog has it. An entry with a new id adds that model.
+- **Models:** empty by default, and that's expected. The model list comes from 0G's catalog and is chosen in the chat box, not on the card. Add an entry here only to change one model (**Fetch available models** lists 0G's models to pick from, so you don't have to type an id): an entry with a catalog model's id changes just the fields you fill in (for example its context window), and every other model stays as the catalog has it. An entry whose id isn't one of 0G's chat models is ignored, so ticking everything in **Fetch available models** (which also lists image, speech and other models) doesn't add them to the chat box.
+  Two things to know about this list, both from dsh's own form: **Update list** saves the ticked models as a snapshot, which keeps overriding those models' sizes even if 0G later changes them; and a list left customized but empty (for example after adding a blank row and deleting it) can't be saved. In both cases, click **Restore defaults** next to **Models** to go back to the catalog.
 - **Advanced settings → API protocol:** only OpenAI Chat Completions, the one protocol every 0G chat model supports.
-- **Advanced settings → Base URL:** overrides `ZG_BASE_URL` (see below).
+- **Advanced settings → Base URL:** filled in with the router in use (`ZG_BASE_URL`, or the production router). Changing it here overrides `ZG_BASE_URL`.
 
 ## Choose a model
 
-Pick a model under the **0G Private Computer** route in the dsh model selector. For the headless app, which has no model flag, set the default model in `$DSH_HOME/cordis.patch.yml`:
+Pick a model under **0G Private API** in the model selector of the chat box. That's where models are chosen; the card doesn't list them. For the headless app, which has no model flag, set the default model in `$DSH_HOME/cordis.patch.yml`:
 
 ```yaml
 - id: agent-default-model
