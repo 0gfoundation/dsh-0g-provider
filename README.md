@@ -77,6 +77,10 @@ npm test   # model mapping and cache tests (node:test)
 
 To try a local checkout, run `npm pack`, then `dsh plugin --profile <name> add ./0gfoundation-dsh-0g-provider-<version>.tgz`.
 
+## Author
+
+0G Foundation
+
 ## License
 
 MIT, © 0G Foundation. See [LICENSE](LICENSE).

@@ -77,6 +77,10 @@ npm test   # 模型映射和缓存的测试（node:test）
 
 要试本地 checkout：先 `npm pack`，再 `dsh plugin --profile <名称> add ./0gfoundation-dsh-0g-provider-<版本>.tgz`。
 
+## 作者
+
+0G Foundation
+
 ## 许可证
 
 MIT，© 0G Foundation。见 [LICENSE](LICENSE)。
