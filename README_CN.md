@@ -49,7 +49,7 @@ export ZG_API_KEY=...
 ## 网络请求
 
 - **模型目录：** 启动时请求一次 `GET {ZG_BASE_URL}/models`。这是公开接口，不发送 key，10 秒超时。失败时用缓存的列表（见下文），之后每 5 分钟重试，直到成功。
-- **推理：** dsh 发出 `POST {ZG_BASE_URL}/chat/completions`，带上你的 key，还带 `X-Title: DeepSeek Harness` 和 `HTTP-Referer: https://github.com/deepseek-ai/deepseek-harness` 两个请求头，让 Router 能认出请求来自 dsh。
+- **推理：** dsh 发出 `POST {ZG_BASE_URL}/chat/completions`，带上你的 key，还带 `X-Title: DeepSeek Harness` 和 `HTTP-Referer: https://github.com/deepseek-ai/deepseek-harness` 两个请求头。Router 靠 dsh 自带的 User-Agent 认出请求来自 dsh；这两个头也会发出，但目前不影响统计。
 
 ## 写入的文件
 
