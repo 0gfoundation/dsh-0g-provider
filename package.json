@@ -10,7 +10,9 @@
   },
   "files": [
     "index.js",
+    "catalog.js",
     "models.js",
+    "profile.js",
     "cordis.patch.yml",
     "README.md",
     "README_CN.md",
@@ -25,8 +27,12 @@
     "dsh": ">=0.3.0-rc.3",
     "node": ">=22"
   },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-llm-pi-ai": ">=0.3.0-rc.3",
+    "@deepseek-ai/schemastery": "^3.20.1"
+  },
   "scripts": {
-    "test": "node --test models.test.js"
+    "test": "node --test models.test.js profile.test.js"
   },
   "keywords": [
     "dsh",

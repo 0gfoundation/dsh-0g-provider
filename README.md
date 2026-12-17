@@ -8,7 +8,7 @@ The official [0G Private Computer](https://pc.0g.ai) model provider for [DeepSee
 - Requests are sent as OpenAI chat completions to `https://router-api.0g.ai/v1`.
 - The key is read from the `ZG_API_KEY` environment variable at request time. It is never written to any config file.
 
-Requires dsh `0.3.0-rc.3` or later and Node.js 22 or later.
+Requires dsh `0.3.0-rc.3` or later and Node.js 22 or later. The plugin uses dsh's own `@deepseek-ai/dsh-llm-pi-ai` and `@deepseek-ai/schemastery` (peer dependencies, supplied by dsh).
 
 ## Install
 
@@ -26,7 +26,16 @@ Then set your key (create one at [pc.0g.ai](https://pc.0g.ai)):
 export ZG_API_KEY=...
 ```
 
-Instead of the environment variable, you can enter the key on the **0G Private Computer** card under **Settings → Models** in the dsh Web UI. dsh keeps it in its own credential store.
+Instead of the environment variable, you can enter the key on the **0G Private Computer** card under **Settings → Models** in the dsh Web UI. dsh stores it in its own credential store under the name `ZG_API_KEY`, not in any config file.
+
+## The 0G card
+
+The plugin adds a **0G Private Computer** card under **Settings → Models**. A red dot means no key was found, a green dot means one is set.
+
+- **API key:** see above.
+- **Models:** empty by default, and that's expected. The model list comes from 0G's catalog, not from the card. Add an entry here only to change one model: an entry with a catalog model's id changes just the fields you fill in (for example its context window), and every other model stays as the catalog has it. An entry with a new id adds that model.
+- **Advanced settings → API protocol:** only OpenAI Chat Completions, the one protocol every 0G chat model supports.
+- **Advanced settings → Base URL:** overrides `ZG_BASE_URL` (see below).
 
 ## Choose a model
 
@@ -44,7 +53,7 @@ Pick a model under the **0G Private Computer** route in the dsh model selector. 
 | Variable | Default | Purpose |
 |---|---|---|
 | `ZG_API_KEY` | (none) | Your 0G API key. Without it, requests fail with `MISSING_CREDENTIAL`. |
-| `ZG_BASE_URL` | `https://router-api.0g.ai/v1` | Router endpoint, e.g. a staging router. |
+| `ZG_BASE_URL` | `https://router-api.0g.ai/v1` | Router endpoint, e.g. a staging router. A Base URL saved on the 0G card takes precedence. |
 
 ## Network requests
 
@@ -53,6 +62,7 @@ Pick a model under the **0G Private Computer** route in the dsh model selector. 
 
 ## Files written
 
+- Saving the 0G card writes your changes to the profile's `cordis.patch.yml` and the key to dsh's credential store, both managed by dsh.
 - `$DSH_HOME/cache/0g-models.json` (`~/.dsh/cache/0g-models.json` when `DSH_HOME` is unset): the last model list fetched and the router it came from. The cache is written to a temporary file first and then renamed into place. It holds model ids and sizes only, never the key. The cache is used only when the catalog can't be reached, and only if it came from the same `ZG_BASE_URL`.
 
 If the catalog can't be reached and there is no cache, the plugin prints a warning to stderr and doesn't register the route until the catalog answers.
@@ -72,7 +82,7 @@ Use the profile you installed into. Removing the package also removes its config
 ## Development
 
 ```sh
-npm test   # model mapping and cache tests (node:test)
+npm test   # model mapping, cache and card-merge tests (node:test)
 ```
 
 To try a local checkout, run `npm pack`, then `dsh plugin --profile <name> add ./0gfoundation-dsh-0g-provider-<version>.tgz`.
