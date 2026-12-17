@@ -98,6 +98,10 @@ export function buildProfile({ baseURL, models, user = {} }) {
     defaultContextWindow: 128_000,
     defaultMaxTokens: 16_384,
     ...rest,
+    // pi-ai sends `store: false` to OpenAI-compatible endpoints unless told not to; the router
+    // rejects that field for some models (0gm-2.0: 422 "Unsupported chat request field", #6).
+    // It only asks for what these endpoints do anyway, so it is never sent.
+    compat: { ...(rest.compat ?? {}), supportsStore: false },
     api: API,
     baseURL,
     // Sent for attribution; the router itself recognises dsh by dsh's own User-Agent.

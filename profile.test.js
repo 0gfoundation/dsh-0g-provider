@@ -60,5 +60,9 @@ test('profile: protocol fixed, source headers kept, key only by reference', () =
   assert.deepEqual(p.headers, { 'X-0G-Provider-Trust-Mode': 'private', ...SOURCE_HEADERS })
   assert.equal(p.models.length, 2)
   assert.equal(p.defaultMaxTokens, 16_384)
+  // No `store` field: the router rejects it for some models (#6), even when the card sets it.
+  assert.equal(p.compat.supportsStore, false)
+  const fromCard = buildProfile({ baseURL: 'x', models: catalog, user: { compat: { supportsStore: true, supportsTemperature: false } } })
+  assert.deepEqual(fromCard.compat, { supportsStore: false, supportsTemperature: false })
   assert.ok(!('apiKey' in p))
 })
