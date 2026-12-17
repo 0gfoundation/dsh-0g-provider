@@ -88,7 +88,7 @@ export function profileOf(baseURL, models) {
     apiKeyEnv: 'ZG_API_KEY',
     api: 'openai-completions',
     baseURL,
-    // Lets the router count requests that come from dsh.
+    // Sent for attribution; the router itself recognises dsh by dsh's own User-Agent.
     headers: { 'X-Title': 'DeepSeek Harness', 'HTTP-Referer': 'https://github.com/deepseek-ai/deepseek-harness' },
     // For a model whose catalog entry leaves its sizes out.
     defaultContextWindow: 128_000,

@@ -49,7 +49,7 @@ Pick a model under the **0G Private Computer** route in the dsh model selector. 
 ## Network requests
 
 - **Model catalog:** `GET {ZG_BASE_URL}/models` once at startup. It's public, so no key is sent, and it times out after 10 seconds. If it fails, the plugin uses the cached list (see below) and retries every 5 minutes until it succeeds.
-- **Inference:** `POST {ZG_BASE_URL}/chat/completions` (sent by dsh) with your key, plus `X-Title: DeepSeek Harness` and `HTTP-Referer: https://github.com/deepseek-ai/deepseek-harness` so the router can tell the requests come from dsh.
+- **Inference:** `POST {ZG_BASE_URL}/chat/completions` (sent by dsh) with your key, plus `X-Title: DeepSeek Harness` and `HTTP-Referer: https://github.com/deepseek-ai/deepseek-harness`. The router recognises requests from dsh by dsh's own User-Agent; these two headers are sent as well but don't affect its statistics today.
 
 ## Files written
 
