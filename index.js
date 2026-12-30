@@ -1,5 +1,5 @@
 // @ts-check
-// DeepSeek Harness (dsh) plugin for 0G Private Computer (https://pc.0g.ai): registers a "0g"
+// DeepSeek Harness (dsh) plugin for 0G Private API (https://pc.0g.ai): registers a "0g"
 // model route with every chat model 0G's router serves, read from its public catalog and sent
 // as OpenAI chat completions. It carries the pi-ai provider form, so Settings → Models shows a
 // 0G card where the key can be entered; the key is resolved from ZG_API_KEY per request.
