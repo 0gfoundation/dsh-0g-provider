@@ -1,7 +1,7 @@
 {
   "name": "@0gfoundation/dsh-0g-provider",
-  "version": "0.1.0",
-  "description": "0G Private Computer model provider for DeepSeek Harness (dsh): every chat model 0G's router serves, read from its public catalog",
+  "version": "0.1.1",
+  "description": "0G Private API model provider for DeepSeek Harness (dsh): every chat model 0G's router serves, read from its public catalog",
   "type": "module",
   "main": "index.js",
   "exports": {

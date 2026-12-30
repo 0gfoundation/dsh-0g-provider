@@ -2,7 +2,7 @@
 
 English | [中文](README_CN.md)
 
-The official [0G Private Computer](https://pc.0g.ai) model provider for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh). Install it and set `ZG_API_KEY`, and every chat model that 0G's router serves shows up as a model source in dsh. You don't write any YAML.
+The official [0G Private API](https://pc.0g.ai) model provider for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh). Install it and set `ZG_API_KEY`, and every chat model that 0G's router serves shows up as a model source in dsh. You don't write any YAML.
 
 - The model list comes from 0G's public catalog each time dsh starts, so new models appear without a plugin update and retired ones disappear.
 - Requests are sent as OpenAI chat completions to `https://router-api.0g.ai/v1`.

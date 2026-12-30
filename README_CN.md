@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）的 [0G Private Computer](https://pc.0g.ai) 官方模型提供方插件。装上并设好 `ZG_API_KEY`，0G Router 提供的所有对话模型就会作为一个模型来源出现在 dsh 里，不用手写任何 YAML。
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）的 [0G Private API](https://pc.0g.ai) 官方模型提供方插件。装上并设好 `ZG_API_KEY`，0G Router 提供的所有对话模型就会作为一个模型来源出现在 dsh 里，不用手写任何 YAML。
 
 - 模型列表在 dsh 每次启动时从 0G 的公开目录读取：新模型不用升级插件就会出现，下线的模型会消失。
 - 请求以 OpenAI chat completions 格式发往 `https://router-api.0g.ai/v1`。
